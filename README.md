@@ -4,7 +4,7 @@ An interactive visualization comparing the growth and adoption of popular data v
 
 ![Preview](https://img.shields.io/badge/Status-Live-brightgreen) ![HTML](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-3F4F75?logo=plotly&logoColor=white)
 
-## 📊 Overview
+## Overview
 
 This project provides an elegant, newspaper-inspired dashboard that visualizes:
 
@@ -13,14 +13,14 @@ This project provides an elegant, newspaper-inspired dashboard that visualizes:
 
 The data tracks annual downloads (in millions) for visualization libraries and customer/user counts for BI tools over a 20+ year period.
 
-## ✨ Features
+## Features
 
 - **Interactive Charts** — Powered by Plotly.js with hover tooltips and zoom capabilities
 - **Elegant Design** — Parchment-style aesthetic with glassmorphism accents
 - **Comprehensive Data** — 11 visualization libraries and 10 BI tools tracked
 - **Responsive Layout** — Works on desktop and tablet devices
 
-## 🗂️ Project Structure
+## Project Structure
 
 ```
 ├── visualization_tools.html    # Main interactive dashboard
@@ -30,7 +30,7 @@ The data tracks annual downloads (in millions) for visualization libraries and c
 └── README.md
 ```
 
-## 🚀 Usage
+## Usage
 
 Simply open `visualization_tools.html` in a modern web browser to view the interactive dashboard.
 
@@ -40,7 +40,7 @@ To regenerate the CSV data:
 python data.py
 ```
 
-## 📈 Data Sources
+## Data Sources
 
 The datasets include historical adoption metrics for:
 
@@ -61,13 +61,13 @@ The datasets include historical adoption metrics for:
 | Power BI | 2015 | 40M users |
 | Superset | 2015 | 80K installs |
 
-## 🛠️ Technologies
+## Technologies
 
 - **Frontend**: HTML5, CSS3, JavaScript
 - **Charting**: [Plotly.js](https://plotly.com/javascript/)
 - **Data Generation**: Python, Pandas
 
-## 📄 License
+## License
 
 MIT License — feel free to use and modify.
 
