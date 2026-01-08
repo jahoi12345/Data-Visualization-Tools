@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Visualization Tools and Technology</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<style>
+:root {
+  --parchment-base: #fcfaf5;
+  --parchment-dark: #f5f0e6;
+  --background: #e5e5e1;
+  --ink-primary: #1a1a1a;
+  --ink-secondary: #4d72d4;
+  --ink-accent: #d44d5c;
+  --ink-tertiary: #2d8a6e;
+  --ink-muted: #888888;
+  --ink-faint: #aaaaaa;
+  --grain-opacity: 0.12;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--background);
+  color: var(--ink-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Grain Overlay */
+.grain-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 100;
+  opacity: var(--grain-opacity);
+}
+
+/* Parchment Sheet */
+.parchment-sheet {
+  position: relative;
+  background: var(--parchment-base);
+  max-width: 1400px;
+  margin: 2rem auto;
+  padding: 3rem 4rem;
+  box-shadow: 
+    0 10px 40px rgba(0,0,0,0.08),
+    0 2px 6px rgba(0,0,0,0.06),
+    inset 0 0 100px rgba(230, 220, 200, 0.3);
+  border-radius: 3px;
+  transform: rotate(-0.3deg);
+  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.parchment-sheet:hover {
+  transform: rotate(0deg) scale(1.005);
+}
+
+/* Glass Layers */
+.glass-layer {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 4px;
+  z-index: 2;
+  pointer-events: none;
+  transition: all 0.5s ease;
+}
+
+.layer-1 { top: -15px; right: -15px; width: 100px; height: 100px; }
+.layer-2 { bottom: 30px; left: -120px; width: 140px; height: 200px; mix-blend-mode: overlay; }
+.layer-3 { top: 50%; right: -20px; width: 80px; height: 160px; transform: translateY(-50%); }
+
+/* Typography */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 2.5rem;
+  border-bottom: 2px solid var(--ink-primary);
+  padding-bottom: 1.5rem;
+}
+
+h1 {
+  font-size: 4rem;
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+.meta-data {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: right;
+  color: var(--ink-muted);
+}
+
+/* Section Styles */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.section-header::before {
+  content: '';
+  width: 40px;
+  height: 2px;
+  background: var(--ink-primary);
+}
+
+.section-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-primary);
+}
+
+.section-subtitle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--ink-muted);
+  margin-left: 52px;
+  margin-top: -0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Intro Grid */
+.intro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 3rem;
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+
+.sidebar-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.stat-block {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+
+.stat-block:last-child {
+  border-bottom: none;
+}
+
+.stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.4rem;
+}
+
+.stat-value {
+  font-size: 1.8rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.stat-value.accent { color: var(--ink-accent); }
+.stat-value.secondary { color: var(--ink-secondary); }
+.stat-value.tertiary { color: var(--ink-tertiary); }
+
+.intro-content {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 1.8;
+  color: #555;
+}
+
+.intro-content p {
+  margin-bottom: 1rem;
+}
+
+.highlight {
+  font-weight: 500;
+}
+
+.highlight.blue { color: var(--ink-secondary); }
+.highlight.red { color: var(--ink-accent); }
+.highlight.green { color: var(--ink-tertiary); }
+
+.feature-list {
+  margin-top: 1.5rem;
+}
+
+.feature-list ul {
+  list-style: none;
+  padding: 0;
+}
+
+.feature-list li {
+  padding: 0.3rem 0;
+  padding-left: 1.2rem;
+  position: relative;
+  color: #666;
+}
+
+.feature-list li::before {
+  content: '—';
+  position: absolute;
+  left: 0;
+  color: var(--ink-accent);
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding: 1rem 1.5rem;
+  background: var(--parchment-dark);
+  border-radius: 4px;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+
+.toolbar button {
+  padding: 0.5rem 1.2rem;
+  background: var(--parchment-base);
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: 3px;
+  color: var(--ink-primary);
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all 0.2s ease;
+}
+
+.toolbar button:hover {
+  background: var(--ink-primary);
+  color: var(--parchment-base);
+  border-color: var(--ink-primary);
+}
+
+.toolbar-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--ink-muted);
+  margin-left: auto;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Visualization Sections */
+.viz-section {
+  margin-top: 2rem;
+}
+
+.viz-container {
+  display: flex;
+  gap: 1.5rem;
+  min-height: 480px;
+}
+
+.viz-sidebar {
+  flex: 0.35;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Tag Cloud */
+.tag-cloud-container {
+  padding: 1rem 1rem 1.25rem 1rem;
+  background: var(--parchment-dark);
+  border-radius: 4px;
+  border: 1px solid rgba(0,0,0,0.06);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.5rem 0.5rem;
+  flex-shrink: 0;
+}
+
+.tag-item {
+  padding: 0.35rem 0.9rem;
+  border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  display: inline-block;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.tag-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.tag-item.selected {
+  border-color: var(--ink-primary) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* Tool Description Panel */
+.tool-description-panel {
+  flex: 1;
+  background: var(--parchment-dark);
+  border-radius: 4px;
+  border: 1px solid rgba(0,0,0,0.06);
+  display: none;
+  overflow: hidden;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.tool-description-panel.active {
+  display: flex;
+}
+
+.tool-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-right: 1px solid rgba(0,0,0,0.08);
+  background: rgba(0,0,0,0.02);
+  min-width: 140px;
+  max-width: 160px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.tool-tab {
+  padding: 0.6rem 0.8rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--ink-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tool-tab:hover {
+  background: rgba(0,0,0,0.04);
+}
+
+.tool-tab.active {
+  background: var(--ink-primary);
+  color: var(--parchment-base);
+  font-weight: 500;
+}
+
+.tool-description-content-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.tool-description-content-wrapper > div {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.tool-tab-content {
+  padding: 1.25rem;
+  display: none;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.tool-tab-content.active {
+  display: block;
+  overflow-y: auto;
+}
+
+.tool-tab-content ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.tool-tab-content ul li {
+  padding: 0.25rem 0;
+  padding-left: 1rem;
+  position: relative;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: #555;
+  line-height: 1.6;
+}
+
+.tool-tab-content ul li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  color: var(--ink-muted);
+}
+
+.tool-tab-content strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-primary);
+}
+
+/* Bubble Chart Container */
+.bubble-chart-container {
+  flex: 1;
+  background: var(--parchment-base);
+  border-radius: 4px;
+  border: 1px solid rgba(0,0,0,0.08);
+  box-shadow: inset 0 0 30px rgba(200, 190, 170, 0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-wrapper {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Timeline Controls */
+.timeline-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--parchment-dark);
+  border-top: 1px solid rgba(0,0,0,0.06);
+  border-radius: 0 0 4px 4px;
+}
+
+.play-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink-primary);
+  border: none;
+  color: var(--parchment-base);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.play-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.play-btn.playing {
+  background: var(--ink-accent);
+}
+
+.play-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.timeline-slider-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.timeline-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: rgba(0,0,0,0.1);
+  border-radius: 3px;
+  outline: none;
+  cursor: pointer;
+}
+
+.timeline-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--ink-primary);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.timeline-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.timeline-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--ink-primary);
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.timeline-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--ink-muted);
+}
+
+.year-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--ink-primary);
+  min-width: 60px;
+  text-align: right;
+}
+
+.timeline-info {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Data Disclaimer */
+.data-disclaimer {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(0,0,0,0.08);
+  text-align: center;
+}
+
+.data-disclaimer p {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--ink-muted);
+  line-height: 1.6;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* Reveal Animation */
+.reveal {
+  opacity: 0;
+  transform: translateY(25px);
+  animation: revealUp 0.9s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+@keyframes revealUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.delay-1 { animation-delay: 0.15s; }
+.delay-2 { animation-delay: 0.3s; }
+.delay-3 { animation-delay: 0.45s; }
+.delay-4 { animation-delay: 0.6s; }
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .parchment-sheet {
+    margin: 1rem;
+    padding: 2rem;
+  }
+  
+  h1 {
+    font-size: 2.5rem;
+  }
+  
+  .intro-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  
+  .viz-container {
+    flex-direction: column;
+    height: auto;
+  }
+  
+  .viz-sidebar {
+    flex: none;
+  }
+  
+  .bubble-chart-container {
+    height: 400px;
+  }
+  
+  .glass-layer {
+    display: none;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- SVG Filters -->
+<svg style="display:none;">
+  <filter id="paper-texture">
+    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise" />
+    <feDiffuseLighting in="noise" lighting-color="#fff" surfaceScale="2">
+      <feDistantLight azimuth="45" elevation="60" />
+    </feDiffuseLighting>
+  </filter>
+  
+  <filter id="ink-bleed">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="0.3" result="blur" />
+    <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo" />
+    <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+  </filter>
+</svg>
+
+<!-- Grain Overlay -->
+<div class="grain-overlay">
+  <svg width="100%" height="100%">
+    <rect width="100%" height="100%" filter="url(#paper-texture)" opacity="0.35" />
+  </svg>
+</div>
+
+<!-- Main Content -->
+<main class="parchment-sheet" id="mainSheet">
+  <div class="glass-layer layer-1"></div>
+  <div class="glass-layer layer-2"></div>
+  <div class="glass-layer layer-3"></div>
+
+  <!-- Header -->
+  <header class="page-header reveal">
+    <h1>Data<br>Visualization<br>Tools</h1>
+    <div class="meta-data">
+      Ref. No: VIZ-2024 // ARCHIVAL<br>
+      Timestamp: 2024-2025<br>
+      Status: MARKET_LANDSCAPE
+    </div>
+  </header>
+
+  <!-- Intro Section -->
+  <section class="intro-grid reveal delay-1">
+    <aside class="sidebar-stats">
+      <div class="stat-block">
+        <div class="stat-label">Libraries Tracked</div>
+        <div class="stat-value accent">11</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">BI Platforms</div>
+        <div class="stat-value secondary">10</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-label">Ecosystems</div>
+        <div class="stat-value tertiary">5+</div>
+      </div>
+      <div class="stat-block" style="margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(0,0,0,0.08);">
+        <div class="stat-label">Observation</div>
+        <p style="font-family: 'JetBrains Mono'; font-size: 0.7rem; line-height: 1.6; color: #666;">
+          AI is transforming data visualization from static chart creation into interactive, decision-support experiences.
+        </p>
+      </div>
+    </aside>
+    
+    <div class="intro-content">
+      <p>
+        Data visualization enables organizations to make data-driven decisions by transforming complex information into actionable insights. In business contexts, visualizations help executives <span class="highlight blue">identify market trends</span> and <span class="highlight blue">optimize strategic planning</span>, while operations teams use them to <span class="highlight red">monitor performance metrics</span> and detect operational inefficiencies.
+      </p>
+      <p>
+        The visualization techniques employed include <span class="highlight green">bubble charts</span> to show multi-dimensional relationships using position, size, and color encoding. <span class="highlight green">Scatter plots</span> expose correlations between variables. The visualizations simplify data access along with analysis.
+      </p>
+      <div class="feature-list">
+        <div class="stat-label" style="margin-bottom: 0.5rem;">Featuring</div>
+        <ul>
+          <li>Multi-dimensional data exploration using size, location and color</li>
+          <li>Tool comparison with pros and cons analysis</li>
+          <li>Interactive tool selection and filtering</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toolbar -->
+  <div class="toolbar reveal delay-2">
+    <button onclick="resetView()">Reset View</button>
+    <span class="toolbar-label">Data Analysis · Market Landscape 2024-2025</span>
+  </div>
+
+  <!-- Visualization Libraries Section -->
+  <section class="viz-section reveal delay-3">
+    <div class="section-header">
+      <span class="section-title">Data Visualization Libraries</span>
+    </div>
+    <div class="section-subtitle">Open-source and commercial visualization libraries across programming ecosystems</div>
+    
+    <div class="viz-container">
+      <div class="viz-sidebar">
+        <div id="tagCloud" class="tag-cloud-container"></div>
+        <div id="toolDescription" class="tool-description-panel">
+          <div id="toolTabs" class="tool-tabs"></div>
+          <div class="tool-description-content-wrapper">
+            <div id="toolDescriptionContent"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bubble-chart-container">
+        <div id="bubbleChart" class="chart-wrapper"></div>
+        <div class="timeline-controls">
+          <button class="play-btn" id="libPlayBtn" onclick="toggleLibAnimation()">
+            <svg viewBox="0 0 24 24" id="libPlayIcon"><polygon points="5,3 19,12 5,21"></polygon></svg>
+          </button>
+          <div class="timeline-slider-container">
+            <input type="range" class="timeline-slider" id="libSlider" min="2003" max="2025" value="2025" oninput="updateLibYear(this.value)">
+            <div class="timeline-labels">
+              <span>2003</span>
+              <span class="timeline-info">Drag or play to animate</span>
+              <span>2025</span>
+            </div>
+          </div>
+          <div class="year-display" id="libYearDisplay">2025</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BI Tools Section -->
+  <section class="viz-section reveal delay-4" style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgba(0,0,0,0.08);">
+    <div class="section-header">
+      <span class="section-title">Business Intelligence & Dashboarding Tools</span>
+    </div>
+    <div class="section-subtitle">Enterprise BI tools and open-source dashboarding platforms</div>
+    
+    <div class="viz-container">
+      <div class="viz-sidebar">
+        <div id="biTagCloud" class="tag-cloud-container"></div>
+        <div id="biToolDescription" class="tool-description-panel">
+          <div id="biToolTabs" class="tool-tabs"></div>
+          <div class="tool-description-content-wrapper">
+            <div id="biToolDescriptionContent"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bubble-chart-container">
+        <div id="biBubbleChart" class="chart-wrapper"></div>
+        <div class="timeline-controls">
+          <button class="play-btn" id="biPlayBtn" onclick="toggleBIAnimation()">
+            <svg viewBox="0 0 24 24" id="biPlayIcon"><polygon points="5,3 19,12 5,21"></polygon></svg>
+          </button>
+          <div class="timeline-slider-container">
+            <input type="range" class="timeline-slider" id="biSlider" min="2003" max="2025" value="2025" oninput="updateBIYear(this.value)">
+            <div class="timeline-labels">
+              <span>2003</span>
+              <span class="timeline-info">Drag or play to animate</span>
+              <span>2025</span>
+            </div>
+          </div>
+          <div class="year-display" id="biYearDisplay">2025</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Data Disclaimer -->
+  <footer class="data-disclaimer reveal">
+    <p>Data compiled from NPM Trends, PyPI Stats, and publicly available SEC filings (10-K) from Microsoft, Salesforce, and Alphabet.</p>
+  </footer>
+</main>
+
+<script>
+// Parallax Effect
+const sheet = document.getElementById('mainSheet');
+const layers = document.querySelectorAll('.glass-layer');
+
+document.addEventListener('mousemove', (e) => {
+  const x = (window.innerWidth / 2 - e.pageX) / 80;
+  const y = (window.innerHeight / 2 - e.pageY) / 80;
+  
+  sheet.style.transform = `rotateX(${y * 0.3}deg) rotateY(${-x * 0.3}deg) rotate(-0.3deg)`;
+  
+  layers.forEach((layer, index) => {
+    const speed = (index + 1) * 15;
+    const lx = (window.innerWidth / 2 - e.pageX) / speed;
+    const ly = (window.innerHeight / 2 - e.pageY) / speed;
+    layer.style.transform = `translate(${lx}px, ${ly}px)`;
+  });
+});
+
+// Historical data from CSV (downloads/installs in millions)
+const libraryHistoricalData = {
+  2003: { Matplotlib: 0.01, ggplot2: 0, Highcharts: 0, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2004: { Matplotlib: 0.05, ggplot2: 0, Highcharts: 0, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2005: { Matplotlib: 0.1, ggplot2: 0, Highcharts: 0, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2006: { Matplotlib: 0.2, ggplot2: 0, Highcharts: 0, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2007: { Matplotlib: 0.3, ggplot2: 0.01, Highcharts: 0, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2008: { Matplotlib: 0.4, ggplot2: 0.1, Highcharts: 0, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2009: { Matplotlib: 0.45, ggplot2: 0.5, Highcharts: 0.01, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2010: { Matplotlib: 0.5, ggplot2: 0.8, Highcharts: 0.1, 'D3.js': 0, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2011: { Matplotlib: 1.2, ggplot2: 1.5, Highcharts: 0.2, 'D3.js': 0.1, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2012: { Matplotlib: 3.0, ggplot2: 2.2, Highcharts: 0.5, 'D3.js': 0.5, 'Chart.js': 0, ECharts: 0, 'Plotly.js': 0, Seaborn: 0, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2013: { Matplotlib: 5.5, ggplot2: 4.0, Highcharts: 1.0, 'D3.js': 2.1, 'Chart.js': 0.1, ECharts: 0.1, 'Plotly.js': 0, Seaborn: 0.1, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2014: { Matplotlib: 8.0, ggplot2: 7.5, Highcharts: 2.5, 'D3.js': 5.2, 'Chart.js': 0.5, ECharts: 0.2, 'Plotly.js': 0, Seaborn: 0.5, 'Vega-Lite': 0, Recharts: 0, Altair: 0 },
+  2015: { Matplotlib: 12.0, ggplot2: 10.0, Highcharts: 4.0, 'D3.js': 15.4, 'Chart.js': 1.8, ECharts: 0.5, 'Plotly.js': 0.2, Seaborn: 1.2, 'Vega-Lite': 0.1, Recharts: 0, Altair: 0 },
+  2016: { Matplotlib: 18.0, ggplot2: 14.0, Highcharts: 6.5, 'D3.js': 32.0, 'Chart.js': 5.5, ECharts: 1.1, 'Plotly.js': 1.5, Seaborn: 3.0, 'Vega-Lite': 0.5, Recharts: 0.8, Altair: 0.2 },
+  2017: { Matplotlib: 28.0, ggplot2: 19.0, Highcharts: 9.0, 'D3.js': 55.0, 'Chart.js': 12.0, ECharts: 2.5, 'Plotly.js': 4.0, Seaborn: 7.5, 'Vega-Lite': 1.2, Recharts: 3.5, Altair: 1.0 },
+  2018: { Matplotlib: 45.0, ggplot2: 25.0, Highcharts: 12.0, 'D3.js': 85.0, 'Chart.js': 24.0, ECharts: 5.0, 'Plotly.js': 9.0, Seaborn: 14.0, 'Vega-Lite': 3.0, Recharts: 8.0, Altair: 3.5 },
+  2019: { Matplotlib: 65.0, ggplot2: 32.0, Highcharts: 15.0, 'D3.js': 110.0, 'Chart.js': 45.0, ECharts: 9.0, 'Plotly.js': 18.0, Seaborn: 22.0, 'Vega-Lite': 6.5, Recharts: 15.0, Altair: 6.5 },
+  2020: { Matplotlib: 95.0, ggplot2: 40.0, Highcharts: 18.0, 'D3.js': 145.0, 'Chart.js': 75.0, ECharts: 14.0, 'Plotly.js': 30.0, Seaborn: 35.0, 'Vega-Lite': 10.0, Recharts: 28.0, Altair: 10.0 },
+  2021: { Matplotlib: 140.0, ggplot2: 50.0, Highcharts: 21.0, 'D3.js': 180.0, 'Chart.js': 110.0, ECharts: 22.0, 'Plotly.js': 55.0, Seaborn: 55.0, 'Vega-Lite': 15.0, Recharts: 45.0, Altair: 20.0 },
+  2022: { Matplotlib: 200.0, ggplot2: 62.0, Highcharts: 24.0, 'D3.js': 220.0, 'Chart.js': 150.0, ECharts: 35.0, 'Plotly.js': 80.0, Seaborn: 85.0, 'Vega-Lite': 22.0, Recharts: 70.0, Altair: 35.0 },
+  2023: { Matplotlib: 280.0, ggplot2: 75.0, Highcharts: 26.0, 'D3.js': 260.0, 'Chart.js': 190.0, ECharts: 48.0, 'Plotly.js': 110.0, Seaborn: 120.0, 'Vega-Lite': 30.0, Recharts: 95.0, Altair: 55.0 },
+  2024: { Matplotlib: 350.0, ggplot2: 85.0, Highcharts: 28.0, 'D3.js': 300.0, 'Chart.js': 240.0, ECharts: 62.0, 'Plotly.js': 145.0, Seaborn: 165.0, 'Vega-Lite': 40.0, Recharts: 120.0, Altair: 72.0 },
+  2025: { Matplotlib: 410.0, ggplot2: 92.0, Highcharts: 30.0, 'D3.js': 325.0, 'Chart.js': 280.0, ECharts: 75.0, 'Plotly.js': 180.0, Seaborn: 210.0, 'Vega-Lite': 48.0, Recharts: 145.0, Altair: 90.0 }
+};
+
+// Library metadata
+const libraryData = [
+  { name: 'Matplotlib', year: 2003, ecosystems: ['Python'], color: '#c75450',
+    description: '<strong>Pros:</strong><ul><li>Most mature and widely-used Python plotting library</li><li>Extensive documentation and community support</li><li>Fine-grained control for publication-quality figures</li></ul><strong>Cons:</strong><ul><li>Steep learning curve for beginners</li><li>Verbose code for complex visualizations</li><li>Slow performance with large datasets</li></ul>' },
+  { name: 'ggplot2', year: 2007, ecosystems: ['R'], color: '#5a7fa8',
+    description: '<strong>Pros:</strong><ul><li>Elegant grammar of graphics approach</li><li>Intuitive layered composition for complex visualizations</li><li>Publication-ready graphics with minimal code</li></ul><strong>Cons:</strong><ul><li>Limited to R ecosystem</li><li>Layered approach confusing for beginners</li><li>Slower performance with very large datasets</li></ul>' },
+  { name: 'Highcharts', year: 2009, ecosystems: ['JavaScript'], color: '#9b7a9d',
+    description: '<strong>Pros:</strong><ul><li>Mature, commercial-grade library</li><li>Exceptional documentation and support</li><li>Polished, professional visualizations</li></ul><strong>Cons:</strong><ul><li>Commercial licensing required (expensive)</li><li>Less flexibility than D3.js</li><li>Verbose API for simple charts</li></ul>' },
+  { name: 'D3.js', year: 2011, ecosystems: ['JavaScript'], color: '#e8a87c',
+    description: '<strong>Pros:</strong><ul><li>Unparalleled flexibility and control</li><li>Data-driven approach with powerful selection API</li><li>Highly performant with complex datasets</li></ul><strong>Cons:</strong><ul><li>Steep learning curve with complex API</li><li>Requires strong JavaScript skills</li><li>No built-in chart types</li></ul>' },
+  { name: 'Chart.js', year: 2013, ecosystems: ['JavaScript'], color: '#d4a849',
+    description: '<strong>Pros:</strong><ul><li>Simple, declarative API</li><li>Quick and straightforward chart creation</li><li>Excellent documentation and community support</li></ul><strong>Cons:</strong><ul><li>Limited to basic chart types</li><li>Less flexibility for custom visualizations</li><li>Performance degrades with very large datasets</li></ul>' },
+  { name: 'ECharts', year: 2013, ecosystems: ['JavaScript'], color: '#7aa3cc',
+    description: '<strong>Pros:</strong><ul><li>Comprehensive set of chart types</li><li>Beautiful default styling and smooth animations</li><li>Excellent performance with large datasets</li></ul><strong>Cons:</strong><ul><li>Primarily Chinese documentation</li><li>Less familiar to Western developers</li><li>Advanced features require deeper API understanding</li></ul>' },
+  { name: 'Seaborn', year: 2013, ecosystems: ['Python'], color: '#88b378',
+    description: '<strong>Pros:</strong><ul><li>Beautiful statistical visualizations with minimal code</li><li>Better default aesthetics than Matplotlib</li><li>Excellent for exploratory data analysis</li></ul><strong>Cons:</strong><ul><li>Less flexible than Matplotlib</li><li>Limited to statistical visualizations</li><li>Some operations slower than Matplotlib</li></ul>' },
+  { name: 'Vega-Lite', year: 2015, ecosystems: ['JavaScript'], color: '#4a6741',
+    description: '<strong>Pros:</strong><ul><li>High-level grammar of graphics</li><li>JSON specifications for interactive visualizations</li><li>Excellent for rapid prototyping</li></ul><strong>Cons:</strong><ul><li>Verbose JSON specifications</li><li>Less intuitive than programmatic APIs</li><li>Learning curve for grammar concepts</li></ul>' },
+  { name: 'Plotly.js', year: 2015, ecosystems: ['JavaScript', 'Python', 'R'], color: '#6b5b95',
+    description: '<strong>Pros:</strong><ul><li>Ease of use with powerful interactive features</li><li>Wide range of chart types including 3D</li><li>Works across Python, R, and JavaScript</li></ul><strong>Cons:</strong><ul><li>Heavy for simple use cases</li><li>Larger bundle sizes</li><li>Free version has limitations</li></ul>' },
+  { name: 'Recharts', year: 2016, ecosystems: ['React', 'JavaScript'], color: '#cf6d46',
+    description: '<strong>Pros:</strong><ul><li>Designed specifically for React</li><li>Seamless integration with React components</li><li>Declarative API fits React\'s component model</li></ul><strong>Cons:</strong><ul><li>Limited to React ecosystem</li><li>Fewer chart types</li><li>Less mature than Chart.js or D3.js</li></ul>' },
+  { name: 'Altair', year: 2016, ecosystems: ['Python'], color: '#4a5568',
+    description: '<strong>Pros:</strong><ul><li>Grammar of graphics for Python</li><li>Declarative API similar to ggplot2</li><li>Excellent for exploratory data analysis</li></ul><strong>Cons:</strong><ul><li>Steeper learning curve</li><li>Less flexible than Matplotlib</li><li>Slower performance with very large datasets</li></ul>' }
+];
+
+// Historical BI data from CSV (customers/users/installs)
+const biHistoricalData = {
+  2003: { Qlik: 2500, Tableau: 100, Sisense: 0, Domo: 0, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2004: { Qlik: 3000, Tableau: 250, Sisense: 0, Domo: 0, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2005: { Qlik: 4000, Tableau: 600, Sisense: 0, Domo: 0, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2006: { Qlik: 5500, Tableau: 1200, Sisense: 0, Domo: 0, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2007: { Qlik: 7000, Tableau: 2000, Sisense: 0, Domo: 0, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2008: { Qlik: 9000, Tableau: 3000, Sisense: 0, Domo: 0, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2009: { Qlik: 12000, Tableau: 4000, Sisense: 0, Domo: 0, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2010: { Qlik: 15000, Tableau: 5000, Sisense: 200, Domo: 10, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2011: { Qlik: 22000, Tableau: 7000, Sisense: 350, Domo: 50, Looker: 0, ThoughtSpot: 0, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2012: { Qlik: 26000, Tableau: 10000, Sisense: 500, Domo: 100, Looker: 15, ThoughtSpot: 10, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2013: { Qlik: 30000, Tableau: 15000, Sisense: 750, Domo: 250, Looker: 50, ThoughtSpot: 50, Grafana: 0, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2014: { Qlik: 33000, Tableau: 19000, Sisense: 900, Domo: 500, Looker: 150, ThoughtSpot: 100, Grafana: 1000, 'Power BI': 0, Superset: 0, Metabase: 0 },
+  2015: { Qlik: 35000, Tableau: 26000, Sisense: 1100, Domo: 1000, Looker: 400, ThoughtSpot: 200, Grafana: 15000, 'Power BI': 500000, Superset: 1500, Metabase: 500 },
+  2016: { Qlik: 38000, Tableau: 35000, Sisense: 1300, Domo: 1200, Looker: 800, ThoughtSpot: 350, Grafana: 50000, 'Power BI': 5000000, Superset: 8000, Metabase: 3000 },
+  2017: { Qlik: 42000, Tableau: 54000, Sisense: 1500, Domo: 1500, Looker: 1200, ThoughtSpot: 500, Grafana: 100000, 'Power BI': 8000000, Superset: 18000, Metabase: 8000 },
+  2018: { Qlik: 45000, Tableau: 70000, Sisense: 1800, Domo: 1700, Looker: 1600, ThoughtSpot: 700, Grafana: 200000, 'Power BI': 12000000, Superset: 28000, Metabase: 15000 },
+  2019: { Qlik: 48000, Tableau: 86000, Sisense: 2000, Domo: 1850, Looker: 2000, ThoughtSpot: 900, Grafana: 400000, 'Power BI': 16000000, Superset: 35000, Metabase: 22000 },
+  2020: { Qlik: 50000, Tableau: 100000, Sisense: 2200, Domo: 2000, Looker: 3000, ThoughtSpot: 1100, Grafana: 750000, 'Power BI': 20000000, Superset: 42000, Metabase: 30000 },
+  2021: { Qlik: 38000, Tableau: 110000, Sisense: 2300, Domo: 2200, Looker: 5000, ThoughtSpot: 1500, Grafana: 900000, 'Power BI': 24000000, Superset: 48000, Metabase: 38000 },
+  2022: { Qlik: 39000, Tableau: 120000, Sisense: 2400, Domo: 2400, Looker: 7000, ThoughtSpot: 1800, Grafana: 1100000, 'Power BI': 28000000, Superset: 56000, Metabase: 45000 },
+  2023: { Qlik: 40000, Tableau: 126000, Sisense: 2500, Domo: 2600, Looker: 8500, ThoughtSpot: 2100, Grafana: 1300000, 'Power BI': 32000000, Superset: 64000, Metabase: 52000 },
+  2024: { Qlik: 42000, Tableau: 135000, Sisense: 2600, Domo: 2800, Looker: 10000, ThoughtSpot: 2400, Grafana: 1500000, 'Power BI': 35000000, Superset: 72000, Metabase: 60000 },
+  2025: { Qlik: 45000, Tableau: 142000, Sisense: 2700, Domo: 3000, Looker: 12000, ThoughtSpot: 2800, Grafana: 1750000, 'Power BI': 40000000, Superset: 80000, Metabase: 70000 }
+};
+
+// BI Tools metadata
+const biToolsData = [
+  { name: 'Qlik', year: 2003, type: 'Commercial', color: '#cf8a45',
+    description: '<strong>Pros:</strong><ul><li>Powerful associative data model</li><li>Excellent for complex data relationships</li><li>Strong enterprise features</li></ul><strong>Cons:</strong><ul><li>Complex setup and configuration</li><li>Higher cost compared to alternatives</li><li>Requires significant training</li></ul>' },
+  { name: 'Tableau', year: 2003, type: 'Commercial', color: '#d44d5c',
+    description: '<strong>Pros:</strong><ul><li>Industry-leading visualization capabilities</li><li>Intuitive drag-and-drop interface</li><li>Strong community and ecosystem</li></ul><strong>Cons:</strong><ul><li>Expensive licensing costs</li><li>Steep learning curve for advanced features</li><li>Performance can be slow with large datasets</li></ul>' },
+  { name: 'Sisense', year: 2010, type: 'Commercial', color: '#c75475',
+    description: '<strong>Pros:</strong><ul><li>Strong embedded analytics</li><li>Good performance with large datasets</li><li>Flexible deployment options</li></ul><strong>Cons:</strong><ul><li>Complex setup and maintenance</li><li>Steeper learning curve</li><li>Higher total cost of ownership</li></ul>' },
+  { name: 'Domo', year: 2010, type: 'Commercial', color: '#5a9bd4',
+    description: '<strong>Pros:</strong><ul><li>Cloud-first platform</li><li>Strong mobile capabilities</li><li>Good for real-time dashboards</li></ul><strong>Cons:</strong><ul><li>Expensive pricing model</li><li>Limited customization options</li><li>Smaller user community</li></ul>' },
+  { name: 'Looker', year: 2012, type: 'Commercial', color: '#2d8a6e',
+    description: '<strong>Pros:</strong><ul><li>Modern cloud-native architecture</li><li>Strong data modeling with LookML</li><li>Good integration with Google Cloud</li></ul><strong>Cons:</strong><ul><li>Learning curve for LookML</li><li>Limited visualization options</li><li>Higher pricing for enterprise</li></ul>' },
+  { name: 'ThoughtSpot', year: 2012, type: 'Commercial', color: '#8b6bb5',
+    description: '<strong>Pros:</strong><ul><li>AI-powered search analytics</li><li>Natural language query interface</li><li>Fast query performance</li></ul><strong>Cons:</strong><ul><li>Limited visualization options</li><li>Requires data modeling expertise</li><li>Higher cost for enterprise</li></ul>' },
+  { name: 'Grafana', year: 2014, type: 'OSS', color: '#e8a049',
+    description: '<strong>Pros:</strong><ul><li>Open-source and free</li><li>Excellent for time-series data</li><li>Strong plugin ecosystem</li></ul><strong>Cons:</strong><ul><li>Limited traditional BI features</li><li>Requires technical expertise</li><li>Less user-friendly for business users</li></ul>' },
+  { name: 'Metabase', year: 2014, type: 'OSS', color: '#4a7a9d',
+    description: '<strong>Pros:</strong><ul><li>User-friendly interface</li><li>Easy setup and deployment</li><li>Good for small to medium teams</li></ul><strong>Cons:</strong><ul><li>Limited advanced features</li><li>Performance issues at scale</li><li>Less customization options</li></ul>' },
+  { name: 'Power BI', year: 2015, type: 'Commercial', color: '#4d72d4',
+    description: '<strong>Pros:</strong><ul><li>Deep integration with Microsoft ecosystem</li><li>Strong self-service analytics capabilities</li><li>Competitive pricing and licensing</li></ul><strong>Cons:</strong><ul><li>Limited advanced analytics features</li><li>Less flexible than Tableau for complex visualizations</li><li>Performance issues with very large datasets</li></ul>' },
+  { name: 'Superset', year: 2015, type: 'OSS', color: '#4a8a5d',
+    description: '<strong>Pros:</strong><ul><li>Open-source and free</li><li>Modern web-based interface</li><li>Good SQL editor integration</li></ul><strong>Cons:</strong><ul><li>Requires technical setup</li><li>Limited enterprise support</li><li>Smaller community than commercial tools</li></ul>' }
+];
+
+// Track selected tools
+let selectedTools = new Set();
+let selectedBITools = new Set();
+
+// Animation state
+let libAnimationInterval = null;
+let biAnimationInterval = null;
+let libCurrentYear = 2025;
+let biCurrentYear = 2025;
+
+// Helper function to determine text color based on background
+function getTextColorForBackground(bgColor) {
+  const hex = bgColor.replace('#', '');
+  const r = parseInt(hex.substr(0, 2), 16);
+  const g = parseInt(hex.substr(2, 2), 16);
+  const b = parseInt(hex.substr(4, 2), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.5 ? '#1a1a1a' : '#fcfaf5';
+}
+
+function renderTagCloud() {
+  const container = document.getElementById('tagCloud');
+  container.innerHTML = libraryData.map(lib => {
+    const isSelected = selectedTools.has(lib.name);
+    const textColor = getTextColorForBackground(lib.color);
+    return `<span class="tag-item ${isSelected ? 'selected' : ''}" data-tool="${lib.name}" title="${lib.name} (${lib.year})" style="background:${lib.color}; color:${textColor};">${lib.name}</span>`;
+  }).join('');
+  
+  container.querySelectorAll('.tag-item').forEach(item => {
+    item.addEventListener('click', function() {
+      const toolName = this.dataset.tool;
+      if (selectedTools.has(toolName)) {
+        selectedTools.delete(toolName);
+      } else {
+        selectedTools.add(toolName);
+      }
+      renderTagCloud();
+      renderBubbleChart();
+      updateToolDescription();
+    });
+  });
+}
+
+function renderBubbleChart(targetYear = libCurrentYear) {
+  const librariesToShow = selectedTools.size > 0 
+    ? libraryData.filter(lib => selectedTools.has(lib.name))
+    : libraryData;
+  
+  const traces = [];
+  const yearData = libraryHistoricalData[targetYear] || {};
+  const maxData = libraryHistoricalData[2025];
+  
+  librariesToShow.forEach(lib => {
+    const currentValue = yearData[lib.name] || 0;
+    const maxValue = maxData[lib.name] || 1;
+    const isVisible = lib.year <= targetYear && currentValue > 0;
+    
+    // Size based on current downloads (scale to reasonable bubble size)
+    const sizeScale = Math.sqrt(currentValue) * 2;
+    const animatedSize = isVisible ? Math.max(10, Math.min(80, sizeScale)) : 0;
+    const animatedOpacity = isVisible ? 0.85 : 0;
+    
+    const hoverText = `<br><b style="font-size:13px">${lib.name}</b><br><br>` +
+      `<span style="color:#888">Released:</span>  ${lib.year}<br>` +
+      `<span style="color:#888">Downloads:</span>  ${currentValue.toFixed(1)}M/month<br>` +
+      `<span style="color:#888">Ecosystems:</span>  ${lib.ecosystems.join(', ')}<br> `;
+    
+    traces.push({
+      x: [lib.year],
+      y: [currentValue * 1000000], // Convert to actual numbers for y-axis
+      mode: 'markers',
+      type: 'scatter',
+      name: lib.name,
+      hovertext: [hoverText],
+      hovertemplate: isVisible ? '%{hovertext}<extra></extra>' : '',
+      marker: {
+        size: [animatedSize],
+        color: lib.color,
+        line: { width: 2, color: '#1a1a1a' },
+        opacity: animatedOpacity
+      },
+      showlegend: isVisible,
+      visible: isVisible ? true : 'legendonly'
+    });
+  });
+  
+  const layout = {
+    title: {
+      text: `Visualization Libraries: Monthly Downloads (${targetYear})`,
+      font: { family: 'JetBrains Mono', color: '#1a1a1a', size: 12 }
+    },
+    xaxis: {
+      title: { text: 'Year Released', font: { family: 'JetBrains Mono', size: 10 } },
+      titlefont: { color: '#1a1a1a' },
+      tickfont: { family: 'JetBrains Mono', color: '#888888', size: 10 },
+      gridcolor: 'rgba(0,0,0,0.06)',
+      range: [2002, 2018],
+      zeroline: false
+    },
+    yaxis: {
+      title: { text: 'Monthly Downloads', font: { family: 'JetBrains Mono', size: 10 } },
+      titlefont: { color: '#1a1a1a' },
+      tickfont: { family: 'JetBrains Mono', color: '#888888', size: 10 },
+      gridcolor: 'rgba(0,0,0,0.06)',
+      type: 'log',
+      range: [4, 9],
+      zeroline: false
+    },
+    plot_bgcolor: '#fcfaf5',
+    paper_bgcolor: '#fcfaf5',
+    font: { family: 'JetBrains Mono', color: '#1a1a1a' },
+    hovermode: 'closest',
+    hoverlabel: {
+      bgcolor: '#fcfaf5',
+      bordercolor: '#1a1a1a',
+      font: { family: 'JetBrains Mono', size: 11, color: '#1a1a1a' },
+      padding: { t: 10, b: 10, l: 12, r: 12 }
+    },
+    legend: {
+      font: { family: 'JetBrains Mono', color: '#1a1a1a', size: 9 },
+      x: 1.02,
+      y: 1,
+      tracegroupgap: 5
+    },
+    margin: { t: 50, r: 140, b: 40, l: 70 },
+    shapes: [{
+      type: 'line',
+      x0: Math.min(targetYear, 2017),
+      x1: Math.min(targetYear, 2017),
+      y0: 0,
+      y1: 1,
+      yref: 'paper',
+      line: { color: 'rgba(212, 77, 92, 0.3)', width: 2, dash: 'dot' }
+    }],
+    annotations: [{
+      x: Math.min(targetYear, 2017),
+      y: 1,
+      yref: 'paper',
+      text: targetYear.toString(),
+      showarrow: false,
+      font: { family: 'JetBrains Mono', size: 10, color: '#d44d5c' },
+      yshift: 10
+    }],
+    transition: {
+      duration: 300,
+      easing: 'cubic-in-out'
+    }
+  };
+  
+  // Check if chart exists, use newPlot for initial, react for updates
+  const chartDiv = document.getElementById('bubbleChart');
+  if (chartDiv.data) {
+    Plotly.react('bubbleChart', traces, layout, { responsive: true });
+  } else {
+    Plotly.newPlot('bubbleChart', traces, layout, { responsive: true });
+  }
+}
+
+// Animation controls for Libraries
+function toggleLibAnimation() {
+  const btn = document.getElementById('libPlayBtn');
+  const icon = document.getElementById('libPlayIcon');
+  
+  if (libAnimationInterval) {
+    // Stop animation
+    clearInterval(libAnimationInterval);
+    libAnimationInterval = null;
+    btn.classList.remove('playing');
+    icon.innerHTML = '<polygon points="5,3 19,12 5,21"></polygon>';
+  } else {
+    // Start animation
+    btn.classList.add('playing');
+    icon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+    
+    // Reset to start if at end
+    if (libCurrentYear >= 2025) {
+      libCurrentYear = 2003;
+      renderBubbleChart(libCurrentYear);
+    }
+    
+    libAnimationInterval = setInterval(() => {
+      libCurrentYear++;
+      if (libCurrentYear > 2025) {
+        libCurrentYear = 2025;
+        clearInterval(libAnimationInterval);
+        libAnimationInterval = null;
+        btn.classList.remove('playing');
+        icon.innerHTML = '<polygon points="5,3 19,12 5,21"></polygon>';
+      }
+      document.getElementById('libSlider').value = libCurrentYear;
+      document.getElementById('libYearDisplay').textContent = libCurrentYear;
+      animateLibChart(libCurrentYear);
+    }, 350);
+  }
+}
+
+function animateLibChart(targetYear) {
+  // Use renderBubbleChart for proper legend updates
+  renderBubbleChart(targetYear);
+}
+
+function updateLibYear(year) {
+  libCurrentYear = parseInt(year);
+  document.getElementById('libYearDisplay').textContent = libCurrentYear;
+  renderBubbleChart(libCurrentYear);
+}
+
+function updateToolDescription() {
+  const descContainer = document.getElementById('toolDescription');
+  const tabsContainer = document.getElementById('toolTabs');
+  const contentContainer = document.getElementById('toolDescriptionContent');
+  
+  if (selectedTools.size === 0) {
+    descContainer.classList.remove('active');
+    return;
+  }
+  
+  const selectedToolNames = Array.from(selectedTools);
+  const selectedToolsData = selectedToolNames.map(name => 
+    libraryData.find(lib => lib.name === name)
+  ).filter(tool => tool && tool.description);
+  
+  if (selectedToolsData.length === 0) {
+    descContainer.classList.remove('active');
+    return;
+  }
+  
+  tabsContainer.innerHTML = '';
+  contentContainer.innerHTML = '';
+  
+  selectedToolsData.forEach((tool, index) => {
+    const tab = document.createElement('button');
+    tab.className = 'tool-tab' + (index === 0 ? ' active' : '');
+    tab.textContent = tool.name;
+    tab.dataset.toolIndex = index;
+    tab.addEventListener('click', function() {
+      tabsContainer.querySelectorAll('.tool-tab').forEach(t => t.classList.remove('active'));
+      contentContainer.querySelectorAll('.tool-tab-content').forEach(c => c.classList.remove('active'));
+      this.classList.add('active');
+      contentContainer.querySelector(`.tool-tab-content[data-index="${this.dataset.toolIndex}"]`).classList.add('active');
+    });
+    tabsContainer.appendChild(tab);
+    
+    const content = document.createElement('div');
+    content.className = 'tool-tab-content' + (index === 0 ? ' active' : '');
+    content.dataset.index = index;
+    content.innerHTML = tool.description;
+    contentContainer.appendChild(content);
+  });
+  
+  descContainer.classList.add('active');
+}
+
+function renderBITagCloud() {
+  const container = document.getElementById('biTagCloud');
+  container.innerHTML = biToolsData.map(tool => {
+    const isSelected = selectedBITools.has(tool.name);
+    const textColor = getTextColorForBackground(tool.color);
+    return `<span class="tag-item ${isSelected ? 'selected' : ''}" data-tool="${tool.name}" style="background:${tool.color}; color:${textColor};" title="${tool.name} (${tool.year})">${tool.name}</span>`;
+  }).join('');
+  
+  container.querySelectorAll('.tag-item').forEach(item => {
+    item.addEventListener('click', function() {
+      const toolName = this.dataset.tool;
+      if (selectedBITools.has(toolName)) {
+        selectedBITools.delete(toolName);
+      } else {
+        selectedBITools.add(toolName);
+      }
+      renderBITagCloud();
+      renderBIBubbleChart();
+      updateBIToolDescription();
+    });
+  });
+}
+
+function renderBIBubbleChart(targetYear = biCurrentYear) {
+  const toolsToShow = selectedBITools.size > 0 
+    ? biToolsData.filter(tool => selectedBITools.has(tool.name))
+    : biToolsData;
+  
+  const traces = [];
+  const yearData = biHistoricalData[targetYear] || {};
+  
+  toolsToShow.forEach(tool => {
+    const currentValue = yearData[tool.name] || 0;
+    const isVisible = tool.year <= targetYear && currentValue > 0;
+    
+    // Size based on current value (log scale for better visualization)
+    const sizeScale = Math.log10(Math.max(currentValue, 1)) * 8;
+    const animatedSize = isVisible ? Math.max(10, Math.min(70, sizeScale)) : 0;
+    const animatedOpacity = isVisible ? 0.85 : 0;
+    
+    // Format the value for display
+    let valueDisplay;
+    if (tool.name === 'Power BI') {
+      valueDisplay = `${(currentValue / 1000000).toFixed(1)}M users`;
+    } else if (tool.name === 'Grafana') {
+      valueDisplay = `${(currentValue / 1000).toFixed(0)}K instances`;
+    } else {
+      valueDisplay = `${currentValue.toLocaleString()} customers`;
+    }
+    
+    const hoverText = `<br><b style="font-size:13px">${tool.name}</b><br><br>` +
+      `<span style="color:#888">Released:</span>  ${tool.year}<br>` +
+      `<span style="color:#888">Value:</span>  ${valueDisplay}<br>` +
+      `<span style="color:#888">Type:</span>  ${tool.type}<br> `;
+    
+    traces.push({
+      x: [tool.year],
+      y: [currentValue],
+      mode: 'markers',
+      type: 'scatter',
+      name: tool.name,
+      hovertext: [hoverText],
+      hovertemplate: isVisible ? '%{hovertext}<extra></extra>' : '',
+      marker: {
+        size: [animatedSize],
+        color: tool.color,
+        line: { width: 2, color: '#1a1a1a' },
+        opacity: animatedOpacity
+      },
+      showlegend: isVisible,
+      visible: isVisible ? true : 'legendonly'
+    });
+  });
+  
+  const layout = {
+    title: {
+      text: `BI Tools: Customers/Users (${targetYear})`,
+      font: { family: 'JetBrains Mono', color: '#1a1a1a', size: 12 }
+    },
+    xaxis: {
+      title: { text: 'Year Released', font: { family: 'JetBrains Mono', size: 10 } },
+      titlefont: { color: '#1a1a1a' },
+      tickfont: { family: 'JetBrains Mono', color: '#888888', size: 10 },
+      gridcolor: 'rgba(0,0,0,0.06)',
+      range: [2002, 2017],
+      zeroline: false
+    },
+    yaxis: {
+      title: { text: 'Customers / Users / Installs (log)', font: { family: 'JetBrains Mono', size: 10 } },
+      titlefont: { color: '#1a1a1a' },
+      tickfont: { family: 'JetBrains Mono', color: '#888888', size: 10 },
+      gridcolor: 'rgba(0,0,0,0.06)',
+      type: 'log',
+      range: [1, 8.5], // Fixed range: 10 to ~300,000,000 with extra headroom
+      zeroline: false
+    },
+    plot_bgcolor: '#fcfaf5',
+    paper_bgcolor: '#fcfaf5',
+    font: { family: 'JetBrains Mono', color: '#1a1a1a' },
+    hovermode: 'closest',
+    hoverlabel: {
+      bgcolor: '#fcfaf5',
+      bordercolor: '#1a1a1a',
+      font: { family: 'JetBrains Mono', size: 11, color: '#1a1a1a' },
+      padding: { t: 10, b: 10, l: 12, r: 12 }
+    },
+    legend: {
+      font: { family: 'JetBrains Mono', color: '#1a1a1a', size: 9 },
+      x: 1.02,
+      y: 1,
+      tracegroupgap: 5
+    },
+    margin: { t: 60, r: 140, b: 40, l: 70 },
+    shapes: [{
+      type: 'line',
+      x0: Math.min(targetYear, 2016),
+      x1: Math.min(targetYear, 2016),
+      y0: 0,
+      y1: 1,
+      yref: 'paper',
+      line: { color: 'rgba(77, 114, 212, 0.3)', width: 2, dash: 'dot' }
+    }],
+    annotations: [{
+      x: Math.min(targetYear, 2016),
+      y: 1,
+      yref: 'paper',
+      text: targetYear.toString(),
+      showarrow: false,
+      font: { family: 'JetBrains Mono', size: 10, color: '#4d72d4' },
+      yshift: 10
+    }],
+    transition: {
+      duration: 300,
+      easing: 'cubic-in-out'
+    }
+  };
+  
+  // Check if chart exists, use newPlot for initial, react for updates
+  const chartDiv = document.getElementById('biBubbleChart');
+  if (chartDiv.data) {
+    Plotly.react('biBubbleChart', traces, layout, { responsive: true });
+  } else {
+    Plotly.newPlot('biBubbleChart', traces, layout, { responsive: true });
+  }
+}
+
+// Animation controls for BI Tools
+function toggleBIAnimation() {
+  const btn = document.getElementById('biPlayBtn');
+  const icon = document.getElementById('biPlayIcon');
+  
+  if (biAnimationInterval) {
+    // Stop animation
+    clearInterval(biAnimationInterval);
+    biAnimationInterval = null;
+    btn.classList.remove('playing');
+    icon.innerHTML = '<polygon points="5,3 19,12 5,21"></polygon>';
+  } else {
+    // Start animation
+    btn.classList.add('playing');
+    icon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+    
+    // Reset to start if at end
+    if (biCurrentYear >= 2025) {
+      biCurrentYear = 2003;
+      renderBIBubbleChart(biCurrentYear);
+    }
+    
+    biAnimationInterval = setInterval(() => {
+      biCurrentYear++;
+      if (biCurrentYear > 2025) {
+        biCurrentYear = 2025;
+        clearInterval(biAnimationInterval);
+        biAnimationInterval = null;
+        btn.classList.remove('playing');
+        icon.innerHTML = '<polygon points="5,3 19,12 5,21"></polygon>';
+      }
+      document.getElementById('biSlider').value = biCurrentYear;
+      document.getElementById('biYearDisplay').textContent = biCurrentYear;
+      animateBIChart(biCurrentYear);
+    }, 350);
+  }
+}
+
+function animateBIChart(targetYear) {
+  // Use renderBIBubbleChart for proper legend updates
+  renderBIBubbleChart(targetYear);
+}
+
+function updateBIYear(year) {
+  biCurrentYear = parseInt(year);
+  document.getElementById('biYearDisplay').textContent = biCurrentYear;
+  renderBIBubbleChart(biCurrentYear);
+}
+
+function updateBIToolDescription() {
+  const descContainer = document.getElementById('biToolDescription');
+  const tabsContainer = document.getElementById('biToolTabs');
+  const contentContainer = document.getElementById('biToolDescriptionContent');
+  
+  if (selectedBITools.size === 0) {
+    descContainer.classList.remove('active');
+    return;
+  }
+  
+  const selectedToolNames = Array.from(selectedBITools);
+  const selectedToolsData = selectedToolNames.map(name => 
+    biToolsData.find(tool => tool.name === name)
+  ).filter(tool => tool && tool.description);
+  
+  if (selectedToolsData.length === 0) {
+    descContainer.classList.remove('active');
+    return;
+  }
+  
+  tabsContainer.innerHTML = '';
+  contentContainer.innerHTML = '';
+  
+  selectedToolsData.forEach((tool, index) => {
+    const tab = document.createElement('button');
+    tab.className = 'tool-tab' + (index === 0 ? ' active' : '');
+    tab.textContent = tool.name;
+    tab.dataset.toolIndex = index;
+    tab.addEventListener('click', function() {
+      tabsContainer.querySelectorAll('.tool-tab').forEach(t => t.classList.remove('active'));
+      contentContainer.querySelectorAll('.tool-tab-content').forEach(c => c.classList.remove('active'));
+      this.classList.add('active');
+      contentContainer.querySelector(`.tool-tab-content[data-index="${this.dataset.toolIndex}"]`).classList.add('active');
+    });
+    tabsContainer.appendChild(tab);
+    
+    const content = document.createElement('div');
+    content.className = 'tool-tab-content' + (index === 0 ? ' active' : '');
+    content.dataset.index = index;
+    content.innerHTML = tool.description;
+    contentContainer.appendChild(content);
+  });
+  
+  descContainer.classList.add('active');
+}
+
+function resetView() {
+  // Stop any running animations
+  if (libAnimationInterval) {
+    clearInterval(libAnimationInterval);
+    libAnimationInterval = null;
+    document.getElementById('libPlayBtn').classList.remove('playing');
+    document.getElementById('libPlayIcon').innerHTML = '<polygon points="5,3 19,12 5,21"></polygon>';
+  }
+  if (biAnimationInterval) {
+    clearInterval(biAnimationInterval);
+    biAnimationInterval = null;
+    document.getElementById('biPlayBtn').classList.remove('playing');
+    document.getElementById('biPlayIcon').innerHTML = '<polygon points="5,3 19,12 5,21"></polygon>';
+  }
+  
+  // Reset years to max
+  libCurrentYear = 2025;
+  biCurrentYear = 2025;
+  document.getElementById('libSlider').value = 2025;
+  document.getElementById('libYearDisplay').textContent = '2025';
+  document.getElementById('biSlider').value = 2025;
+  document.getElementById('biYearDisplay').textContent = '2025';
+  
+  // Clear selections
+  selectedTools.clear();
+  selectedBITools.clear();
+  
+  // Re-render
+  renderTagCloud();
+  renderBubbleChart(2025);
+  renderBITagCloud();
+  renderBIBubbleChart(2025);
+  updateToolDescription();
+  updateBIToolDescription();
+}
+
+// Initialize
+$(document).ready(function() {
+  renderTagCloud();
+  renderBubbleChart(libCurrentYear);
+  renderBITagCloud();
+  renderBIBubbleChart(biCurrentYear);
+  updateToolDescription();
+  updateBIToolDescription();
+});
+</script>
+</body>
+</html>
