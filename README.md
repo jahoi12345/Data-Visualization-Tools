@@ -2,6 +2,8 @@
 
 An interactive visualization comparing the growth and adoption of popular data visualization libraries and business intelligence tools from 2003 to 2025.
 
+**Live Demo:** https://jahoi12345.github.io/Data-Visualization-Tools/
+
 ![Preview](https://img.shields.io/badge/Status-Live-brightgreen) ![HTML](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-3F4F75?logo=plotly&logoColor=white)
 
 ## Overview
@@ -23,7 +25,7 @@ The data tracks annual downloads (in millions) for visualization libraries and c
 ## Project Structure
 
 ```
-├── visualization_tools.html    # Main interactive dashboard
+├── index.html                  # Main interactive dashboard
 ├── data.py                     # Python script to generate datasets
 ├── data_viz_libraries_from_release.csv  # Library usage data
 ├── bi_tools_from_release.csv   # BI tools adoption data
@@ -32,7 +34,7 @@ The data tracks annual downloads (in millions) for visualization libraries and c
 
 ## Usage
 
-Simply open `visualization_tools.html` in a modern web browser to view the interactive dashboard.
+Visit the [live demo](https://jahoi12345.github.io/Data-Visualization-Tools/) or open `index.html` locally in a modern web browser.
 
 To regenerate the CSV data:
 
